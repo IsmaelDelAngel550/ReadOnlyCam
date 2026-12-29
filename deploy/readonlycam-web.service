@@ -1,0 +1,59 @@
+[Unit]
+Description=ReadOnlyCam: visor de solo lectura
+Requires=readonlycam-web.socket
+After=readonlycam-web.socket
+
+[Service]
+Type=exec
+User=readonlycam-web
+Group=readonlycam-web
+SupplementaryGroups=readonlycam-live
+WorkingDirectory=/opt/readonlycam
+ExecStart=/opt/readonlycam/venv/bin/python -m readonlycam
+LoadCredential=web.json:/etc/readonlycam/web.json
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=78
+UMask=0077
+MemoryMax=400M
+TasksMax=64
+
+# La pieza clave: este proceso NO TIENE RED. Solo recibe conexiones por el
+# socket que systemd ya abrió. Aunque alguien lo tomara por completo, no puede
+# conectarse al router, a las cámaras, a SSH ni a internet.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+# --- Aislamiento ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=tmpfs
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+KeyringMode=private
+ProcSubset=pid
+
+[Install]
+Also=readonlycam-web.socket

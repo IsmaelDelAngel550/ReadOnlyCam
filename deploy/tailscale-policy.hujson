@@ -1,0 +1,17 @@
+// Pega esto en Tailscale > Access controls, REEMPLAZANDO la regla inicial
+// que permite todo. Si ya usas Tailscale para otras cosas, combina con cuidado:
+// lo que no aparezca aquí queda bloqueado.
+{
+	"tagOwners": {
+		"tag:readonlycam": ["autogroup:admin"],
+	},
+	"grants": [
+		{
+			// Cambia la cuenta. Solo ella, solo al visor, solo por HTTPS.
+			// Sin acceso a SSH (22), Agent DVR (8090), cámaras ni router.
+			"src": ["tu-cuenta@example.com"],
+			"dst": ["tag:readonlycam"],
+			"ip":  ["tcp:443"],
+		},
+	],
+}

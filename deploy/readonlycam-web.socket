@@ -1,0 +1,10 @@
+[Unit]
+Description=ReadOnlyCam: entrada del visor (solo este equipo)
+
+[Socket]
+# Nunca cambies esto a 0.0.0.0. Tailscale Serve es el único camino de entrada.
+ListenStream=127.0.0.1:8787
+Accept=no
+
+[Install]
+WantedBy=sockets.target

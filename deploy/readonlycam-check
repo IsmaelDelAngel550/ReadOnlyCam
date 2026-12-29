@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Comprueba en el servidor real que cada barrera funciona. No cambia nada.
+set -uo pipefail
+[[ $EUID -eq 0 ]] || { echo "Ejecuta: sudo readonlycam-check" >&2; exit 1; }
+bad=0
+ok()   { printf '  \033[32mBIEN\033[0m   %s\n' "$1"; }
+fail() { printf '  \033[31mFALLA\033[0m  %s\n' "$1"; bad=1; }
+note() { printf '  \033[33mAVISO\033[0m  %s\n' "$1"; }
+
+echo "Visor"
+curl -s -o /dev/null -m 10 http://127.0.0.1:8787/ || true
+code=$(curl -s -o /dev/null -w '%{http_code}' -m 10 http://127.0.0.1:8787/)
+[[ $code == 421 ]] && ok "Rechaza accesos que no vienen por Tailscale" || fail "Respuesta inesperada ($code). Mira: journalctl -u readonlycam-web"
+if ss -Hltn 'sport = :8787' | awk '{print $4}' | grep -qv '^127\.0\.0\.1:'; then fail "El puerto 8787 es visible en la red"; else ok "El puerto 8787 solo existe dentro de este equipo"; fi
+
+pid=$(systemctl show -p MainPID --value readonlycam-web.service)
+if [[ ${pid:-0} -gt 0 ]]; then
+  [[ $(readlink "/proc/$pid/ns/net") != $(readlink /proc/1/ns/net) ]] && ok "El visor no tiene acceso a la red" || fail "El visor comparte la red del equipo"
+  [[ $(stat -c %U "/proc/$pid") != root ]] && ok "El visor no corre como root" || fail "El visor corre como root"
+  opts=$(awk '$5=="/srv/readonlycam/recordings"{print $6}' "/proc/$pid/mountinfo")
+  [[ ,$opts, == *,ro,* ]] && ok "Las grabaciones están montadas en solo lectura" || fail "Las grabaciones no están en solo lectura"
+else
+  fail "El visor no está funcionando"
+fi
+
+echo "Cámaras"
+shopt -s nullglob
+for file in /etc/readonlycam/cameras/*.json; do
+  cam=$(basename "$file" .json); index=/run/readonlycam-live/$cam/index.m3u8
+  if [[ -f $index && $(($(date +%s) - $(stat -c %Y "$index"))) -lt 20 ]]; then ok "$cam entrega video"; else fail "$cam sin video. Mira: journalctl -u readonlycam-relay@$cam"; fi
+  target=$(systemctl show -p Environment --value "readonlycam-cam@$cam.service" | sed 's/^CAMARA=//')
+  rpid=$(systemctl show -p MainPID --value "readonlycam-relay@$cam.service")
+  if [[ ${rpid:-0} -gt 0 && $(readlink "/proc/$rpid/ns/net") != $(readlink /proc/1/ns/net) ]]; then ok "$cam: ffmpeg sin red; su única salida es $target"; else fail "$cam: ffmpeg comparte la red del equipo"; fi
+  [[ $(stat -c '%U %a' "/run/readonlycam-cam/$cam.sock" 2>/dev/null) == "readonlycam-relay 600" ]] && ok "$cam: el visor no puede hablar con la cámara" || fail "$cam: permisos incorrectos del tubo"
+done
+
+echo "Secretos"
+if [[ -n $(find /etc/readonlycam -perm /077 -print -quit) ]]; then fail "/etc/readonlycam es legible por otros"; else ok "Solo root puede leer la configuración"; fi
+
+echo "Tailscale"
+if command -v tailscale >/dev/null; then
+  if tailscale funnel status 2>/dev/null | grep -qi 'funnel on'; then fail "Funnel está ACTIVO: publica tu equipo en internet. Apágalo: sudo tailscale funnel reset"; else ok "Funnel apagado"; fi
+  tailscale serve status 2>/dev/null | grep -q '127.0.0.1:8787' && ok "Serve apunta al visor" || fail "Falta: sudo tailscale serve --bg --https=443 http://127.0.0.1:8787"
+  if tailscale debug prefs 2>/dev/null | grep -A3 '"AdvertiseRoutes"' | grep -q '/'; then fail "Este equipo anuncia rutas: podría exponer tu red local"; else ok "No comparte tu red local"; fi
+  tailscale debug prefs 2>/dev/null | grep -q '"RunSSH": true' && note "Tailscale SSH está activo; el visor no lo necesita"
+else
+  fail "Tailscale no está instalado"
+fi
+
+echo
+[[ $bad -eq 0 ]] && echo "Todas las barreras responden. Falta probar desde el celular (README, paso 6)." || echo "Hay fallas: no lo uses de forma remota hasta corregirlas."
+exit $bad

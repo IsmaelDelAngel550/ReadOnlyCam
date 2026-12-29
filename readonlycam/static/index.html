@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12171b">
+<title>ReadOnlyCam</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/hls.light.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<main id="login" hidden>
+  <form id="login-form" autocomplete="on">
+    <img src="/static/icon.svg" alt="" width="56" height="56">
+    <h1>ReadOnlyCam</h1>
+    <label for="password">Contraseña</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+    <label for="code">Código de 6 dígitos</label>
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+    <button type="submit">Entrar</button>
+    <p id="login-error" role="alert"></p>
+  </form>
+</main>
+
+<div id="viewer" hidden>
+  <header>
+    <nav aria-label="Secciones">
+      <button id="tab-live" type="button" aria-pressed="true">En vivo</button>
+      <button id="tab-clips" type="button" aria-pressed="false">Grabaciones</button>
+    </nav>
+    <button id="logout" type="button">Salir</button>
+  </header>
+  <p id="notice" role="status" hidden></p>
+
+  <section id="live" aria-label="Cámaras en vivo"></section>
+
+  <section id="clips" aria-label="Grabaciones" hidden>
+    <div id="stage">
+      <video id="player" controls playsinline preload="metadata"></video>
+      <p id="player-text">Elige una grabación</p>
+    </div>
+    <div class="filters">
+      <label for="folder">Cámara</label>
+      <select id="folder"></select>
+      <label for="day">Día</label>
+      <div class="day">
+        <button id="older" type="button" aria-label="Día anterior">‹</button>
+        <select id="day"></select>
+        <button id="newer" type="button" aria-label="Día siguiente">›</button>
+      </div>
+    </div>
+    <div id="timeline" aria-hidden="true"></div>
+    <div id="hours" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 h</span></div>
+    <ol id="list"></ol>
+  </section>
+</div>
+<noscript>ReadOnlyCam necesita JavaScript.</noscript>
+</body>
+</html>

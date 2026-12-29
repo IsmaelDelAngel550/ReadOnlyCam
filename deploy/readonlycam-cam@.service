@@ -1,0 +1,45 @@
+[Unit]
+Description=ReadOnlyCam: tubo hacia la cámara %i
+Requires=readonlycam-cam@%i.socket
+After=readonlycam-cam@%i.socket network-online.target
+Wants=network-online.target
+
+[Service]
+# Único proceso con red. Copia bytes hacia una sola dirección fija, sin
+# interpretarlos. La define readonlycam-cam@CAMARA.service.d/camara.conf
+Type=notify
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=4 ${CAMARA}
+DynamicUser=yes
+MemoryMax=64M
+TasksMax=16
+RestrictAddressFamilies=AF_INET AF_UNIX
+# Refuerzo adicional donde el kernel lo soporta (Debian estándar).
+IPAddressDeny=any
+
+# --- Aislamiento ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=tmpfs
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+KeyringMode=private
+ProcSubset=pid

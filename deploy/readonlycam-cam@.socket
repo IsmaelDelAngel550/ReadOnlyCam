@@ -1,0 +1,14 @@
+[Unit]
+Description=ReadOnlyCam: tubo hacia la cámara %i
+
+[Socket]
+# Solo el usuario del relé puede usarlo; el visor no.
+ListenStream=/run/readonlycam-cam/%i.sock
+SocketUser=readonlycam-relay
+SocketGroup=readonlycam-relay
+SocketMode=0600
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

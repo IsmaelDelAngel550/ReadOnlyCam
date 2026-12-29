@@ -1,0 +1,57 @@
+[Unit]
+Description=ReadOnlyCam: video en vivo de %i
+Requires=readonlycam-cam@%i.socket
+After=readonlycam-cam@%i.socket
+
+[Service]
+Type=exec
+User=readonlycam-relay
+Group=readonlycam-live
+WorkingDirectory=/opt/readonlycam
+ExecStart=/opt/readonlycam/venv/bin/python -m readonlycam.relay %i
+LoadCredential=source.json:/etc/readonlycam/cameras/%i.json
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RuntimeDirectory=readonlycam-live
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+Restart=on-failure
+RestartSec=10
+RestartPreventExitStatus=78
+UMask=0027
+MemoryMax=300M
+TasksMax=48
+
+# ffmpeg analiza datos que vienen de la cámara, así que es la pieza de más
+# riesgo. Tampoco tiene red: su única salida es /run/readonlycam-cam/%i.sock.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+# --- Aislamiento ---
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=tmpfs
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+KeyringMode=private
+
+[Install]
+WantedBy=multi-user.target
