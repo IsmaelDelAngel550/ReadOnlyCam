@@ -78,7 +78,7 @@ def test_camara_simulada_de_extremo_a_extremo(tmp_path):
             time.sleep(0.3)
         assert index.exists(), "la cámara simulada no produjo video"
         assert 'URI="init.mp4"' in index.read_text()
-        shown = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True, check=True).stdout
+        shown = subprocess.run(["ps", "-ww", "-eo", "args"], capture_output=True, text=True, check=True).stdout
         assert "-i pipe:" in shown and "rtsp://" not in shown, "la clave aparece en la lista de procesos"
         info = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", str(index)],
                               capture_output=True, text=True, check=True).stdout
